@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Physics Puzzle — SciPulse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="puzzle.css">
+  <style>
+    /* ── Simulation canvas ── */
+    .sim-canvas-wrap {
+      max-width: 540px;
+      margin: 0 auto 20px;
+      border: 1px solid var(--color-border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #f0f4f8;
+    }
+
+    #sim-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* ── Height slider ── */
+    .sim-height-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 540px;
+      margin: 0 auto 8px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--color-muted);
+    }
+
+    .sim-height-val {
+      font-weight: 700;
+      color: var(--color-text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    #sim-slider {
+      display: block;
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto 20px;
+      accent-color: var(--color-text);
+      cursor: pointer;
+    }
+
+    #sim-slider:disabled { opacity: 0.5; cursor: default; }
+
+    /* ── Prediction input row ── */
+    .sim-predict-row {
+      display: flex;
+      gap: 10px;
+      max-width: 540px;
+      margin: 0 auto 14px;
+    }
+
+    #sim-input {
+      flex: 1;
+      padding: 13px 16px;
+      font-family: var(--font);
+      font-size: 1rem;
+      font-weight: 500;
+      border: 2px solid var(--color-border);
+      border-radius: var(--radius);
+      outline: none;
+      color: var(--color-text);
+      background: #fff;
+      transition: border-color 0.15s, color 0.15s;
+      -moz-appearance: textfield;
+    }
+    #sim-input::-webkit-inner-spin-button,
+    #sim-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+    #sim-input:focus  { border-color: #6b7280; }
+    #sim-input.s-correct { border-color: #16a34a; color: #16a34a; }
+    #sim-input.s-wrong   { border-color: #dc2626; color: #dc2626; }
+
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%      { transform: translateX(-7px); }
+      40%      { transform: translateX(7px); }
+      60%      { transform: translateX(-4px); }
+      80%      { transform: translateX(4px); }
+    }
+    #sim-input.shake { animation: shake 0.38s ease; }
+
+    #sim-drop-btn {
+      padding: 13px 22px;
+      background: var(--color-accent);
+      color: #fff;
+      font-family: var(--font);
+      font-size: 0.875rem;
+      font-weight: 600;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    #sim-drop-btn:hover:not(:disabled) { background: var(--color-btn-hover); }
+    #sim-drop-btn:disabled { opacity: 0.35; cursor: default; }
+
+    /* ── Sim attempt track ── */
+    .sim-attempt-track {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 540px;
+      margin: 0 auto 20px;
+    }
+
+    /* ── Equation display ── */
+    .sim-equation {
+      display: block;
+      font-family: var(--font);
+      font-size: 0.9rem;
+      font-weight: 500;
+      background: #f1f5f9;
+      border: 1px solid var(--color-border);
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-top: 12px;
+      color: var(--color-text);
+      letter-spacing: 0.01em;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1 class="site-name">SciPulse</h1>
+    <p class="tagline">A new science puzzle every day</p>
+  </header>
+
+  <main>
+    <div class="puzzle-wrap">
+
+      <a href="index.html" class="back-link">&#8592; Back to Home</a>
+
+      <div class="subject-badge-row">
+        <div class="subject-badge">&#9889; Physics</div>
+        <span class="difficulty-badge" id="difficulty-badge"></span>
+      </div>
+
+      <h2 class="question" id="question-text"></h2>
+
+      <div class="already-played" id="already-played" hidden>
+        &#10003; You already solved today's puzzle — come back tomorrow for a new one.
+      </div>
+
+      <div class="hints-area" id="hints-area"></div>
+
+      <!-- TEXT puzzle elements -->
+      <div class="attempt-track" id="attempt-track">
+        <span class="attempt-label">Attempts</span>
+        <div class="dots">
+          <div class="dot" id="dot-0"></div>
+          <div class="dot" id="dot-1"></div>
+          <div class="dot" id="dot-2"></div>
+        </div>
+      </div>
+
+      <div class="input-row" id="input-row">
+        <input type="text" id="answer-input" placeholder="Type your answer…" autocomplete="off" spellcheck="false">
+        <button id="submit-btn">Submit</button>
+      </div>
+
+      <!-- SIMULATION puzzle elements -->
+      <div id="sim-section" hidden>
+        <div class="sim-canvas-wrap">
+          <canvas id="sim-canvas" width="480" height="300"></canvas>
+        </div>
+
+        <div class="sim-height-row">
+          <span>Height</span>
+          <span class="sim-height-val" id="sim-height-val">— m</span>
+        </div>
+        <input type="range" id="sim-slider" min="5" max="50" step="1" disabled>
+
+        <div class="sim-predict-row" id="sim-predict-row">
+          <input type="number" id="sim-input" placeholder="Your prediction (s)" step="0.01" min="0.1" max="30">
+          <button id="sim-drop-btn">&#9660; Drop the Ball</button>
+        </div>
+
+        <div class="sim-attempt-track">
+          <span class="attempt-label">Attempts</span>
+          <div class="dots">
+            <div class="dot" id="sdot-0"></div>
+            <div class="dot" id="sdot-1"></div>
+            <div class="dot" id="sdot-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="status" id="status"></div>
+
+      <button id="hint-btn">Show Hint</button>
+
+      <div class="next-puzzle" id="next-puzzle" hidden>
+        <span class="next-label">Next puzzle in</span>
+        <span class="next-timer" id="next-timer">--:--:--</span>
+      </div>
+
+      <div class="explanation" id="explanation" hidden>
+        <div class="explanation-eyebrow">Explanation</div>
+        <p class="explanation-text" id="explanation-text"></p>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    <p>Made for science lovers</p>
+  </footer>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <script src="data/physics.js"></script>
+  <script>
+  // ── Date utilities ────────────────────────────────────────────────────────
+
+  function getDateKey() {
+    const d = new Date();
+    return `scipulse_physics_${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+
+  function getDailyIndex() {
+    const epoch = new Date(2024, 0, 1);
+    const days  = Math.floor((new Date() - epoch) / 86400000);
+    return ((days % PHYSICS_PUZZLES.length) + PHYSICS_PUZZLES.length) % PHYSICS_PUZZLES.length;
+  }
+
+  function getTimeUntilMidnight() {
+    const now = new Date(), mid = new Date(now);
+    mid.setHours(24, 0, 0, 0);
+    const d = mid - now;
+    return [Math.floor(d/3600000), Math.floor((d%3600000)/60000), Math.floor((d%60000)/1000)]
+      .map(n => String(n).padStart(2,'0')).join(':');
+  }
+
+  // ── State ─────────────────────────────────────────────────────────────────
+
+  const DATE_KEY     = getDateKey();
+  const PUZZLE       = PHYSICS_PUZZLES[getDailyIndex()];
+  let   attempts     = 0;
+  let   hintsShown   = 0;
+  let   gameOver     = false;
+  const MAX_ATTEMPTS = 3;
+  const MAX_HINTS    = 3;
+
+  // ── Canvas constants ──────────────────────────────────────────────────────
+
+  const CW         = 480;   // canvas width
+  const CH         = 300;   // canvas height
+  const LEFT_W     = 70;    // annotation panel width
+  const PLAT_TOP   = 32;    // platform top y
+  const PLAT_H     = 8;     // platform height
+  const GROUND_Y   = 268;   // ground surface y
+  const BALL_R     = 11;    // ball radius
+  const BALL_X     = LEFT_W + (CW - LEFT_W) / 2;
+  const BALL_REST  = PLAT_TOP - BALL_R;                   // ball center at rest
+  const BALL_FLOOR = GROUND_Y - BALL_R;                   // ball center at impact
+  const FALL_PX    = BALL_FLOOR - BALL_REST;              // total pixel fall
+  const G          = 9.8;
+
+  // ── Boot ──────────────────────────────────────────────────────────────────
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('question-text').textContent = PUZZLE.question;
+    const badge = document.getElementById('difficulty-badge');
+    badge.textContent = PUZZLE.difficulty.charAt(0).toUpperCase() + PUZZLE.difficulty.slice(1);
+    badge.classList.add('diff-' + PUZZLE.difficulty);
+
+    document.getElementById('hint-btn').addEventListener('click', handleHint);
+
+    if (PUZZLE.type === 'simulation') {
+      document.getElementById('attempt-track').hidden = true;
+      document.getElementById('input-row').hidden     = true;
+      document.getElementById('sim-section').hidden   = false;
+
+      // Initialise slider and canvas to puzzle's height
+      const slider = document.getElementById('sim-slider');
+      slider.value = PUZZLE.height;
+      document.getElementById('sim-height-val').textContent = PUZZLE.height + ' m';
+
+      drawScene(BALL_REST, 0, PUZZLE.height);   // ball at rest
+
+      const saved = localStorage.getItem(DATE_KEY);
+      if (saved) {
+        renderSimCompletion(JSON.parse(saved));
+      } else {
+        document.getElementById('sim-drop-btn').addEventListener('click', handleDrop);
+        document.getElementById('sim-input').focus();
+      }
+
+    } else {
+      const saved = localStorage.getItem(DATE_KEY);
+      if (saved) {
+        renderTextCompletion(JSON.parse(saved));
+      } else {
+        initTextGame();
+      }
+    }
+  });
+
+  // ── Canvas drawing ────────────────────────────────────────────────────────
+
+  function drawScene(ballY, elapsedSec, simH, landed) {
+    const canvas = document.getElementById('sim-canvas');
+    const ctx    = canvas.getContext('2d');
+
+    ctx.clearRect(0, 0, CW, CH);
+
+    // Sky
+    ctx.fillStyle = '#f0f4f8';
+    ctx.fillRect(0, 0, CW, CH);
+
+    // Left annotation panel
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, LEFT_W, CH);
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(LEFT_W, 0); ctx.lineTo(LEFT_W, CH); ctx.stroke();
+
+    // Height bracket
+    const bracketX = LEFT_W - 18;
+    const bracketTop    = PLAT_TOP + PLAT_H;
+    const bracketBottom = GROUND_Y;
+    ctx.strokeStyle = '#9ca3af';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(bracketX, bracketTop);
+    ctx.lineTo(bracketX, bracketBottom);
+    ctx.stroke();
+    [[bracketX - 5, bracketTop,    bracketX + 5, bracketTop],
+     [bracketX - 5, bracketBottom, bracketX + 5, bracketBottom]].forEach(([x1,y1,x2,y2]) => {
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    });
+
+    // Height label (rotated)
+    ctx.save();
+    ctx.translate(LEFT_W / 2 - 4, (bracketTop + bracketBottom) / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = '#4b5563';
+    ctx.font = 'bold 13px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('h = ' + simH + ' m', 0, 0);
+    ctx.restore();
+
+    // Ground zone
+    ctx.fillStyle = '#374151';
+    ctx.fillRect(0, GROUND_Y, CW, CH - GROUND_Y);
+    ctx.fillStyle = '#4b5563';
+    ctx.fillRect(0, GROUND_Y, CW, 5);
+
+    // Platform
+    ctx.fillStyle = '#374151';
+    ctx.fillRect(LEFT_W, PLAT_TOP, CW - LEFT_W, PLAT_H);
+
+    // Dashed fall-path column
+    ctx.save();
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(BALL_X, PLAT_TOP + PLAT_H);
+    ctx.lineTo(BALL_X, GROUND_Y);
+    ctx.stroke();
+    ctx.restore();
+
+    // Shadow (grows as ball approaches ground)
+    const distRatio = Math.max((BALL_FLOOR - ballY) / FALL_PX, 0);
+    const shadowR   = BALL_R * 1.6 * (1 - distRatio);
+    if (shadowR > 0.5) {
+      ctx.save();
+      ctx.globalAlpha = 0.4 * (1 - distRatio);
+      ctx.fillStyle   = '#1a1a1b';
+      ctx.beginPath();
+      ctx.ellipse(BALL_X, GROUND_Y - 1, shadowR, shadowR * 0.35, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Ball
+    ctx.beginPath();
+    ctx.arc(BALL_X, ballY, BALL_R, 0, Math.PI * 2);
+    ctx.fillStyle = '#1a1a1b';
+    ctx.fill();
+
+    // Ball highlight
+    ctx.beginPath();
+    ctx.arc(BALL_X - 4, ballY - 4, BALL_R * 0.32, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.fill();
+
+    // Impact ring (when landed)
+    if (landed) {
+      ctx.save();
+      ctx.strokeStyle = '#6b7280';
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 0.5;
+      ctx.beginPath();
+      ctx.ellipse(BALL_X, GROUND_Y - 1, BALL_R * 2.2, BALL_R * 0.6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Timer (top-right)
+    ctx.fillStyle = '#1a1a1b';
+    ctx.font = 'bold 18px Inter, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'top';
+    ctx.fillText(elapsedSec.toFixed(2) + ' s', CW - 14, 12);
+
+    // g label (bottom-right)
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '11px Inter, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('g = 9.8 m/s²', CW - 14, CH - 10);
+  }
+
+  // ── Simulation game ───────────────────────────────────────────────────────
+
+  let animID = null;
+
+  function handleDrop() {
+    if (gameOver) return;
+    const raw = document.getElementById('sim-input').value.trim();
+    const prediction = parseFloat(raw);
+    if (isNaN(prediction) || prediction <= 0) {
+      document.getElementById('sim-input').focus();
+      return;
+    }
+
+    // Lock controls during animation
+    document.getElementById('sim-drop-btn').disabled = true;
+    document.getElementById('sim-input').disabled    = true;
+    document.getElementById('hint-btn').disabled     = true;
+
+    const h           = PUZZLE.height;
+    const correctT    = PUZZLE.correctTime;
+    let   animStart   = null;
+
+    function frame(ts) {
+      if (!animStart) animStart = ts;
+      const elapsed = (ts - animStart) / 1000;
+      const fallM   = 0.5 * G * elapsed * elapsed;
+      const ratio   = Math.min(fallM / h, 1);
+      const ballY   = BALL_REST + ratio * FALL_PX;
+
+      drawScene(ballY, elapsed, h, ratio >= 1);
+
+      if (ratio < 1) {
+        animID = requestAnimationFrame(frame);
+      } else {
+        // Ball landed — show exact time then evaluate
+        drawScene(BALL_FLOOR, correctT, h, true);
+        document.getElementById('sim-input').value    = '';
+        document.getElementById('sim-input').disabled = false;
+        checkSimPrediction(prediction, correctT, h);
+      }
+    }
+
+    animID = requestAnimationFrame(frame);
+  }
+
+  function checkSimPrediction(prediction, correctT, h) {
+    const margin = correctT * 0.15;
+    if (Math.abs(prediction - correctT) <= margin) {
+      resolveSimCorrect(correctT, h);
+    } else {
+      resolveSimWrong(correctT, h);
+    }
+  }
+
+  function resolveSimCorrect(correctT, h) {
+    gameOver = true;
+    const inp = document.getElementById('sim-input');
+    inp.value = correctT.toFixed(2);
+    inp.classList.add('s-correct');
+    inp.disabled = true;
+
+    setStatus('Correct! ✓', 's-correct');
+    document.getElementById('sim-drop-btn').disabled = true;
+    document.getElementById('hint-btn').disabled     = true;
+
+    showSimExplanation(h, correctT);
+    startCountdown();
+    launchConfetti();
+    saveResult({ correct: true, type: 'simulation', attemptsUsed: attempts + 1, hintsUsed: hintsShown });
+  }
+
+  function resolveSimWrong(correctT, h) {
+    attempts++;
+    const dot = document.getElementById('sdot-' + (attempts - 1));
+    if (dot) dot.classList.add('used');
+
+    const inp = document.getElementById('sim-input');
+    inp.classList.remove('s-correct', 'shake');
+    inp.classList.add('s-wrong');
+    void inp.offsetWidth;
+    inp.classList.add('shake');
+    inp.addEventListener('animationend', () => { inp.classList.remove('shake', 's-wrong'); }, { once: true });
+
+    if (attempts >= MAX_ATTEMPTS) {
+      gameOver = true;
+      inp.value    = correctT.toFixed(2);
+      inp.disabled = true;
+      inp.classList.add('s-wrong');
+      document.getElementById('sim-drop-btn').disabled = true;
+      document.getElementById('hint-btn').disabled     = true;
+      setStatus(`The answer was ${correctT.toFixed(2)} s`, 's-gameover');
+      showSimExplanation(h, correctT);
+      startCountdown();
+      saveResult({ correct: false, type: 'simulation', attemptsUsed: MAX_ATTEMPTS, hintsUsed: hintsShown, correctTime: correctT });
+    } else {
+      const left = MAX_ATTEMPTS - attempts;
+      setStatus(`Not quite — the ball took ${correctT.toFixed(2)} s. ${left} attempt${left === 1 ? '' : 's'} remaining`, 's-wrong');
+      // Re-enable drop for next attempt
+      document.getElementById('sim-drop-btn').disabled = false;
+      document.getElementById('hint-btn').disabled     = false;
+      document.getElementById('sim-input').focus();
+    }
+  }
+
+  function renderSimCompletion(state) {
+    document.getElementById('already-played').hidden     = false;
+    document.getElementById('sim-predict-row').hidden    = true;
+    document.getElementById('sim-attempt-track') && (document.querySelector('.sim-attempt-track').hidden = true);
+    document.getElementById('hint-btn').hidden           = true;
+
+    const h       = PUZZLE.height;
+    const correct = PUZZLE.correctTime;
+    drawScene(BALL_FLOOR, correct, h, true);
+
+    restoreHints(state.hintsUsed || 0);
+
+    if (state.correct) {
+      setStatus('Correct! ✓', 's-correct');
+      launchConfetti();
+    } else {
+      setStatus(`The answer was ${correct.toFixed(2)} s`, 's-gameover');
+    }
+    showSimExplanation(h, correct);
+    startCountdown();
+  }
+
+  function showSimExplanation(h, t) {
+    const twoH  = (2 * h).toFixed(1);
+    const inner = (2 * h / G).toFixed(2);
+    document.getElementById('explanation-text').innerHTML =
+      PUZZLE.explanation +
+      `<span class="sim-equation">t = √(2h/g) = √(${twoH} / 9.8) = √${inner} ≈ <strong>${t.toFixed(2)} s</strong></span>`;
+    document.getElementById('explanation').hidden = false;
+  }
+
+  // ── Text puzzle ───────────────────────────────────────────────────────────
+
+  function initTextGame() {
+    const inputEl = document.getElementById('answer-input');
+    document.getElementById('submit-btn').addEventListener('click', handleTextSubmit);
+    inputEl.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { handleTextSubmit(); return; }
+      if (inputEl.classList.contains('state-wrong')) {
+        inputEl.classList.remove('state-wrong');
+        setStatus('', '');
+      }
+    });
+    inputEl.focus();
+  }
+
+  function handleTextSubmit() {
+    if (gameOver) return;
+    const inputEl = document.getElementById('answer-input');
+    const raw = inputEl.value.trim();
+    if (!raw) return;
+    const accepted = PUZZLE.acceptedAnswers.map(a => a.toLowerCase());
+    if (accepted.includes(raw.toLowerCase())) {
+      resolveTextCorrect();
+    } else {
+      resolveTextWrong();
+    }
+  }
+
+  function resolveTextCorrect() {
+    gameOver = true;
+    const inp = document.getElementById('answer-input');
+    inp.classList.remove('state-wrong', 'shake');
+    inp.classList.add('state-correct');
+    setStatus('Correct! ✓', 's-correct');
+    lockTextControls();
+    showTextExplanation();
+    startCountdown();
+    launchConfetti();
+    saveResult({ correct: true, attemptsUsed: attempts + 1, hintsUsed: hintsShown });
+  }
+
+  function resolveTextWrong() {
+    attempts++;
+    const inp = document.getElementById('answer-input');
+    inp.classList.remove('state-correct', 'shake');
+    inp.classList.add('state-wrong');
+    void inp.offsetWidth;
+    inp.classList.add('shake');
+    inp.addEventListener('animationend', () => inp.classList.remove('shake'), { once: true });
+    document.getElementById('dot-' + (attempts - 1))?.classList.add('used');
+
+    if (attempts >= MAX_ATTEMPTS) {
+      gameOver = true;
+      document.getElementById('status').innerHTML = `The answer was: <strong>${PUZZLE.answer}</strong>`;
+      document.getElementById('status').className = 'status s-gameover';
+      lockTextControls();
+      showTextExplanation();
+      startCountdown();
+      saveResult({ correct: false, attemptsUsed: MAX_ATTEMPTS, hintsUsed: hintsShown });
+    } else {
+      setStatus('Not quite — try again', 's-wrong');
+    }
+  }
+
+  function renderTextCompletion(state) {
+    document.getElementById('already-played').hidden     = false;
+    document.getElementById('input-row').hidden          = true;
+    document.getElementById('hint-btn').hidden           = true;
+    document.getElementById('attempt-track').hidden      = true;
+    restoreHints(state.hintsUsed || 0);
+    if (state.correct) {
+      setStatus('Correct! ✓', 's-correct');
+      launchConfetti();
+    } else {
+      document.getElementById('status').innerHTML = `The answer was: <strong>${PUZZLE.answer}</strong>`;
+      document.getElementById('status').className = 'status s-gameover';
+    }
+    showTextExplanation();
+    startCountdown();
+  }
+
+  function lockTextControls() {
+    document.getElementById('submit-btn').disabled   = true;
+    document.getElementById('hint-btn').disabled     = true;
+    document.getElementById('answer-input').disabled = true;
+  }
+
+  function showTextExplanation() {
+    document.getElementById('explanation-text').textContent = PUZZLE.explanation;
+    document.getElementById('explanation').hidden = false;
+  }
+
+  // ── Shared helpers ────────────────────────────────────────────────────────
+
+  function handleHint() {
+    if (hintsShown >= MAX_HINTS || gameOver) return;
+    const item = document.createElement('div');
+    item.className = 'hint-item';
+    item.innerHTML = `<span class="hint-label">Hint ${hintsShown + 1}</span>${PUZZLE.hints[hintsShown]}`;
+    document.getElementById('hints-area').appendChild(item);
+    hintsShown++;
+    if (hintsShown >= MAX_HINTS) {
+      const btn = document.getElementById('hint-btn');
+      btn.disabled    = true;
+      btn.textContent = 'No more hints';
+    }
+  }
+
+  function restoreHints(count) {
+    const area = document.getElementById('hints-area');
+    for (let i = 0; i < count; i++) {
+      const item = document.createElement('div');
+      item.className = 'hint-item';
+      item.innerHTML = `<span class="hint-label">Hint ${i + 1}</span>${PUZZLE.hints[i]}`;
+      area.appendChild(item);
+    }
+  }
+
+  function setStatus(text, cls) {
+    const el = document.getElementById('status');
+    el.textContent = text;
+    el.className   = cls ? `status ${cls}` : 'status';
+  }
+
+  function startCountdown() {
+    const wrap    = document.getElementById('next-puzzle');
+    const timerEl = document.getElementById('next-timer');
+    wrap.hidden = false;
+    const tick = () => { timerEl.textContent = getTimeUntilMidnight(); };
+    tick(); setInterval(tick, 1000);
+  }
+
+  function saveResult(data) {
+    localStorage.setItem(DATE_KEY, JSON.stringify(data));
+  }
+
+  // ── Confetti ──────────────────────────────────────────────────────────────
+
+  function launchConfetti() {
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx    = canvas.getContext('2d');
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+    canvas.style.display = 'block';
+    const COLORS = ['#6366f1','#22c55e','#f59e0b','#ec4899','#3b82f6','#f97316'];
+    const pieces = Array.from({length: 150}, () => ({
+      x: Math.random() * canvas.width,
+      y: -12 - Math.random() * canvas.height * 0.35,
+      w: 5 + Math.random() * 9, h: 4 + Math.random() * 5,
+      color: COLORS[Math.floor(Math.random() * COLORS.length)],
+      vx: (Math.random() - 0.5) * 3.5, vy: 2.8 + Math.random() * 3,
+      rot: Math.random() * Math.PI * 2, vr: (Math.random() - 0.5) * 0.16,
+      drag: 0.993
+    }));
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let alive = false;
+      for (const p of pieces) {
+        if (p.y > canvas.height + 20) continue;
+        alive = true;
+        p.x += p.vx; p.y += p.vy; p.vx *= p.drag; p.vy *= p.drag; p.rot += p.vr;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = p.color; ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+        ctx.restore();
+      }
+      if (alive) requestAnimationFrame(draw); else canvas.style.display = 'none';
+    }
+    requestAnimationFrame(draw);
+  }
+  </script>
+
+</body>
+</html>

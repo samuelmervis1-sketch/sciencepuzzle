@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chemistry Puzzle — SciPulse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="puzzle.css">
+</head>
+<body>
+
+  <header>
+    <h1 class="site-name">SciPulse</h1>
+    <p class="tagline">A new science puzzle every day</p>
+  </header>
+
+  <main>
+    <div class="puzzle-wrap">
+
+      <a href="index.html" class="back-link">&#8592; Back to Home</a>
+
+      <div class="subject-badge-row">
+        <div class="subject-badge">&#129514; Chemistry</div>
+        <span class="difficulty-badge" id="difficulty-badge"></span>
+      </div>
+
+      <h2 class="question" id="question-text"></h2>
+
+      <div class="already-played" id="already-played" hidden>
+        &#10003; You already solved today's puzzle — come back tomorrow for a new one.
+      </div>
+
+      <div class="hints-area" id="hints-area"></div>
+
+      <div class="attempt-track" id="attempt-track">
+        <span class="attempt-label">Attempts</span>
+        <div class="dots">
+          <div class="dot" id="dot-0"></div>
+          <div class="dot" id="dot-1"></div>
+          <div class="dot" id="dot-2"></div>
+        </div>
+      </div>
+
+      <div class="input-row" id="input-row">
+        <input
+          type="text"
+          id="answer-input"
+          placeholder="Type your answer…"
+          autocomplete="off"
+          spellcheck="false"
+        >
+        <button id="submit-btn">Submit</button>
+      </div>
+
+      <div class="status" id="status"></div>
+
+      <button id="hint-btn">Show Hint</button>
+
+      <div class="next-puzzle" id="next-puzzle" hidden>
+        <span class="next-label">Next puzzle in</span>
+        <span class="next-timer" id="next-timer">--:--:--</span>
+      </div>
+
+      <div class="explanation" id="explanation" hidden>
+        <div class="explanation-eyebrow">Explanation</div>
+        <p class="explanation-text" id="explanation-text"></p>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    <p>Made for science lovers</p>
+  </footer>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <script src="data/chemistry.js"></script>
+  <script>
+    function getDateKey() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `scipulse_chemistry_${y}-${m}-${day}`;
+    }
+
+    function getDailyIndex() {
+      const today = new Date();
+      const epoch = new Date(2024, 0, 1);
+      const days = Math.floor((today - epoch) / 86400000);
+      return ((days % CHEMISTRY_PUZZLES.length) + CHEMISTRY_PUZZLES.length) % CHEMISTRY_PUZZLES.length;
+    }
+
+    function getTimeUntilMidnight() {
+      const now = new Date();
+      const midnight = new Date(now);
+      midnight.setHours(24, 0, 0, 0);
+      const diff = midnight - now;
+      const h = Math.floor(diff / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      return [h, m, s].map(n => String(n).padStart(2, '0')).join(':');
+    }
+
+    const DATE_KEY = getDateKey();
+    const PUZZLE   = CHEMISTRY_PUZZLES[getDailyIndex()];
+
+    let attempts   = 0;
+    let hintsShown = 0;
+    let gameOver   = false;
+
+    const MAX_ATTEMPTS = 3;
+    const MAX_HINTS    = 3;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('question-text').textContent = PUZZLE.question;
+
+      const badge = document.getElementById('difficulty-badge');
+      badge.textContent = PUZZLE.difficulty.charAt(0).toUpperCase() + PUZZLE.difficulty.slice(1);
+      badge.classList.add('diff-' + PUZZLE.difficulty);
+
+      const saved = localStorage.getItem(DATE_KEY);
+      if (saved) {
+        renderCompletionState(JSON.parse(saved));
+      } else {
+        initLiveGame();
+      }
+    });
+
+    function initLiveGame() {
+      const inputEl   = document.getElementById('answer-input');
+      const submitBtn = document.getElementById('submit-btn');
+      const hintBtn   = document.getElementById('hint-btn');
+
+      submitBtn.addEventListener('click', handleSubmit);
+      hintBtn.addEventListener('click', handleHint);
+
+      inputEl.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { handleSubmit(); return; }
+        if (inputEl.classList.contains('state-wrong')) {
+          inputEl.classList.remove('state-wrong');
+          const statusEl = document.getElementById('status');
+          statusEl.textContent = '';
+          statusEl.className = 'status';
+        }
+      });
+
+      inputEl.focus();
+    }
+
+    function handleSubmit() {
+      if (gameOver) return;
+      const inputEl = document.getElementById('answer-input');
+      const raw = inputEl.value.trim();
+      if (!raw) return;
+
+      const accepted = PUZZLE.acceptedAnswers.map(a => a.toLowerCase());
+      if (accepted.includes(raw.toLowerCase())) {
+        resolveCorrect();
+      } else {
+        resolveWrong();
+      }
+    }
+
+    function resolveCorrect() {
+      gameOver = true;
+      const inputEl  = document.getElementById('answer-input');
+      const statusEl = document.getElementById('status');
+
+      inputEl.classList.remove('state-wrong', 'shake');
+      inputEl.classList.add('state-correct');
+      statusEl.textContent = 'Correct! ✓';
+      statusEl.className = 'status s-correct';
+
+      lockControls();
+      showExplanation();
+      startCountdown();
+      launchConfetti();
+      saveResult({ correct: true, attemptsUsed: attempts + 1, hintsUsed: hintsShown });
+    }
+
+    function resolveWrong() {
+      attempts++;
+      const inputEl  = document.getElementById('answer-input');
+      const statusEl = document.getElementById('status');
+
+      inputEl.classList.remove('state-correct', 'shake');
+      inputEl.classList.add('state-wrong');
+      void inputEl.offsetWidth;
+      inputEl.classList.add('shake');
+      inputEl.addEventListener('animationend', () => inputEl.classList.remove('shake'), { once: true });
+
+      const dot = document.getElementById('dot-' + (attempts - 1));
+      if (dot) dot.classList.add('used');
+
+      if (attempts >= MAX_ATTEMPTS) {
+        gameOver = true;
+        statusEl.innerHTML = `The answer was: <strong>${PUZZLE.answer}</strong>`;
+        statusEl.className = 'status s-gameover';
+        lockControls();
+        showExplanation();
+        startCountdown();
+        saveResult({ correct: false, attemptsUsed: MAX_ATTEMPTS, hintsUsed: hintsShown });
+      } else {
+        statusEl.textContent = 'Not quite — try again';
+        statusEl.className = 'status s-wrong';
+      }
+    }
+
+    function handleHint() {
+      if (hintsShown >= MAX_HINTS || gameOver) return;
+      const item = document.createElement('div');
+      item.className = 'hint-item';
+      item.innerHTML = `<span class="hint-label">Hint ${hintsShown + 1}</span>${PUZZLE.hints[hintsShown]}`;
+      document.getElementById('hints-area').appendChild(item);
+      hintsShown++;
+      const hintBtn = document.getElementById('hint-btn');
+      if (hintsShown >= MAX_HINTS) {
+        hintBtn.disabled = true;
+        hintBtn.textContent = 'No more hints';
+      }
+    }
+
+    function renderCompletionState(state) {
+      document.getElementById('already-played').hidden = false;
+      document.getElementById('input-row').hidden      = true;
+      document.getElementById('hint-btn').hidden       = true;
+      document.getElementById('attempt-track').hidden  = true;
+
+      const hintsArea = document.getElementById('hints-area');
+      for (let i = 0; i < (state.hintsUsed || 0); i++) {
+        const item = document.createElement('div');
+        item.className = 'hint-item';
+        item.innerHTML = `<span class="hint-label">Hint ${i + 1}</span>${PUZZLE.hints[i]}`;
+        hintsArea.appendChild(item);
+      }
+
+      const statusEl = document.getElementById('status');
+      if (state.correct) {
+        statusEl.textContent = 'Correct! ✓';
+        statusEl.className = 'status s-correct';
+        launchConfetti();
+      } else {
+        statusEl.innerHTML = `The answer was: <strong>${PUZZLE.answer}</strong>`;
+        statusEl.className = 'status s-gameover';
+      }
+
+      showExplanation();
+      startCountdown();
+    }
+
+    function lockControls() {
+      document.getElementById('submit-btn').disabled   = true;
+      document.getElementById('hint-btn').disabled     = true;
+      document.getElementById('answer-input').disabled = true;
+    }
+
+    function showExplanation() {
+      document.getElementById('explanation-text').textContent = PUZZLE.explanation;
+      document.getElementById('explanation').hidden = false;
+    }
+
+    function startCountdown() {
+      const el      = document.getElementById('next-puzzle');
+      const timerEl = document.getElementById('next-timer');
+      el.hidden = false;
+      function tick() { timerEl.textContent = getTimeUntilMidnight(); }
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    function saveResult(data) {
+      localStorage.setItem(DATE_KEY, JSON.stringify(data));
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx    = canvas.getContext('2d');
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+      canvas.style.display = 'block';
+
+      const COLORS = ['#6366f1', '#22c55e', '#f59e0b', '#ec4899', '#3b82f6', '#f97316'];
+      const pieces = [];
+
+      for (let i = 0; i < 150; i++) {
+        pieces.push({
+          x:     Math.random() * canvas.width,
+          y:     -12 - Math.random() * canvas.height * 0.35,
+          w:     5 + Math.random() * 9,
+          h:     4 + Math.random() * 5,
+          color: COLORS[Math.floor(Math.random() * COLORS.length)],
+          vx:    (Math.random() - 0.5) * 3.5,
+          vy:    2.8 + Math.random() * 3,
+          rot:   Math.random() * Math.PI * 2,
+          vr:    (Math.random() - 0.5) * 0.16,
+          drag:  0.993
+        });
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+        for (const p of pieces) {
+          if (p.y > canvas.height + 20) continue;
+          alive = true;
+          p.x += p.vx; p.y += p.vy;
+          p.vx *= p.drag; p.vy *= p.drag;
+          p.rot += p.vr;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+        if (alive) requestAnimationFrame(draw);
+        else canvas.style.display = 'none';
+      }
+
+      requestAnimationFrame(draw);
+    }
+  </script>
+
+</body>
+</html>

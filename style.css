@@ -1,0 +1,163 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --color-bg: #ffffff;
+  --color-text: #1a1a1b;
+  --color-muted: #6b7280;
+  --color-border: #d1d5db;
+  --color-accent: #1a1a1b;
+  --color-btn-hover: #333333;
+  --color-timer: #4b5563;
+  --radius: 8px;
+  --font: 'Inter', sans-serif;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--color-bg);
+  color: var(--color-text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ── Header ── */
+header {
+  width: 100%;
+  text-align: center;
+  padding: 48px 24px 40px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.site-name {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tagline {
+  margin-top: 6px;
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--color-muted);
+  letter-spacing: 0.01em;
+}
+
+/* ── Main ── */
+main {
+  flex: 1;
+  width: 100%;
+  max-width: 960px;
+  padding: 56px 24px;
+}
+
+/* ── Cards ── */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 40px 28px 32px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  gap: 16px;
+}
+
+.card-icon {
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.card-subject {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.play-btn {
+  display: block;
+  margin-top: 4px;
+  padding: 12px 22px;
+  background: var(--color-accent);
+  color: #ffffff;
+  font-family: var(--font);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background 0.15s ease;
+  width: 100%;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.play-btn:hover {
+  background: var(--color-btn-hover);
+}
+
+.countdown {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--color-muted);
+  letter-spacing: 0.01em;
+}
+
+.timer {
+  font-weight: 600;
+  color: var(--color-timer);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Footer ── */
+footer {
+  width: 100%;
+  text-align: center;
+  padding: 24px;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
+/* ── Responsive ── */
+@media (max-width: 680px) {
+  .cards {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .site-name {
+    font-size: 1.6rem;
+  }
+
+  main {
+    padding: 36px 16px;
+  }
+}
+
+@media (min-width: 681px) and (max-width: 860px) {
+  .cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .card:last-child {
+    grid-column: 1 / -1;
+    max-width: 340px;
+    margin: 0 auto;
+    width: 100%;
+  }
+}
