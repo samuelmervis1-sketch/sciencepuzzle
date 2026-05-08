@@ -1,8 +1,8 @@
 const DIFF_LEVELS = [
-  { id: 'beginner', label: 'Beginner', stars: 1, desc: 'Start with the basics',      icon: '🔬', iconBg: '#dcfce7', starColor: '#16a34a' },
-  { id: 'easy',     label: 'Easy',     stars: 2, desc: 'Build your knowledge',       icon: '⚛️',  iconBg: '#dbeafe', starColor: '#1d4ed8' },
-  { id: 'medium',   label: 'Medium',   stars: 3, desc: 'Apply and connect concepts', icon: '🧪', iconBg: '#fef3c7', starColor: '#b45309' },
-  { id: 'hard',     label: 'Hard',     stars: 4, desc: 'Solve complex problems',     icon: '🧬', iconBg: '#ede9fe', starColor: '#7c3aed' }
+  { id: 'beginner', label: 'Beginner', stars: 1, desc: 'Start with the basics',      icon: '🔬', iconBg: 'linear-gradient(135deg, #d4fc79, #96e6a1)', starColor: '#16a34a' },
+  { id: 'easy',     label: 'Easy',     stars: 2, desc: 'Build your knowledge',       icon: '⚛️',  iconBg: 'linear-gradient(135deg, #84fab0, #8fd3f4)', starColor: '#0ea5e9' },
+  { id: 'medium',   label: 'Medium',   stars: 3, desc: 'Apply and connect concepts', icon: '🧪', iconBg: 'linear-gradient(135deg, #ffecd2, #fcb69f)', starColor: '#f97316' },
+  { id: 'hard',     label: 'Hard',     stars: 4, desc: 'Solve complex problems',     icon: '🧬', iconBg: 'linear-gradient(135deg, #a8edea, #fed6e3)', starColor: '#ec4899' }
 ];
 
 function getDifficultyKey() {
@@ -53,20 +53,26 @@ function showDifficultyModal(onSelect) {
       <div class="diff-option-text">
         <span class="diff-option-label">${l.label}</span>
         <span class="diff-option-desc">${l.desc}</span>
+        <span class="diff-stars" style="color:${l.starColor};">${'★'.repeat(l.stars)}${'☆'.repeat(4 - l.stars)}</span>
       </div>
-      <div class="diff-stars" style="color:${l.starColor};">${'★'.repeat(l.stars)}${'☆'.repeat(4 - l.stars)}</div>
     </button>
   `).join('');
 
   overlay.innerHTML = `
     <div class="diff-modal-card">
+      <button class="diff-modal-close" type="button" aria-label="Close">&#10005;</button>
       <div class="diff-modal-header">
         <p class="diff-modal-title">Choose Your Difficulty</p>
-        <p class="diff-modal-sub">Your choice is locked for today</p>
+        <p class="diff-modal-sub">Pick a challenge level and start exploring new possibilities</p>
       </div>
       <div class="diff-options">${optionsHtml}</div>
     </div>
   `;
+
+  overlay.querySelector('.diff-modal-close').addEventListener('click', () => {
+    overlay.classList.add('diff-modal-out');
+    setTimeout(() => overlay.remove(), 220);
+  });
 
   overlay.querySelectorAll('.diff-option').forEach(btn => {
     btn.addEventListener('click', () => {

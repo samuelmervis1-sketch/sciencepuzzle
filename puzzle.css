@@ -287,14 +287,17 @@
 /* ── Difficulty modal ── */
 #diff-modal-overlay {
   position: fixed;
-  inset: 0;
-  background: #ffffff;
-  z-index: 500;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.7);
+  z-index: 999;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
-  animation: diffFadeIn 0.18s ease;
+  animation: diffFadeIn 0.3s ease;
 }
 #diff-modal-overlay.diff-modal-out {
   animation: diffFadeOut 0.22s ease forwards;
@@ -303,86 +306,138 @@
 @keyframes diffFadeOut { from { opacity: 1; } to { opacity: 0; } }
 
 .diff-modal-card {
+  position: relative;
   width: 100%;
-  max-width: 400px;
-  animation: diffSlideUp 0.22s ease;
+  max-width: 500px;
+  background: #fff;
+  border-radius: 24px;
+  padding: 48px 32px 40px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  animation: diffSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 @keyframes diffSlideUp {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(20px); }
   to   { opacity: 1; transform: translateY(0); }
+}
+
+.diff-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: #9ca3af;
+  font-size: 0.95rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font);
+  transition: background 0.15s, color 0.15s;
+}
+.diff-modal-close:hover {
+  background: #f3f4f6;
+  color: var(--color-text);
 }
 
 .diff-modal-header {
   text-align: center;
-  margin-bottom: 24px;
+  margin-bottom: 32px;
 }
 .diff-modal-title {
-  font-size: 1.2rem;
+  font-size: 1.75rem;
   font-weight: 700;
   color: var(--color-text);
-  margin-bottom: 5px;
+  letter-spacing: -0.02em;
+  margin-bottom: 10px;
+  line-height: 1.2;
 }
 .diff-modal-sub {
-  font-size: 0.78rem;
-  color: var(--color-muted);
+  font-size: 1rem;
+  color: #6b7280;
+  font-weight: 400;
+  line-height: 1.5;
 }
 
 .diff-options {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .diff-option {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  border: 1.5px solid var(--color-border);
-  border-radius: 10px;
+  gap: 20px;
+  padding: 20px;
+  border: 2px solid #e5e7eb;
+  border-radius: 16px;
   background: #fff;
   cursor: pointer;
   text-align: left;
   font-family: var(--font);
-  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+  transition: all 0.2s ease;
   width: 100%;
 }
 .diff-option:hover {
-  border-color: #9ca3af;
-  background: #f9fafb;
-  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  transform: scale(0.97);
 }
-.diff-option:active { transform: translateY(0); }
+.diff-option[data-diff="beginner"]:hover { border-color: #96e6a1; }
+.diff-option[data-diff="easy"]:hover     { border-color: #8fd3f4; }
+.diff-option[data-diff="medium"]:hover   { border-color: #fcb69f; }
+.diff-option[data-diff="hard"]:hover     { border-color: #fed6e3; }
+.diff-option:active { transform: scale(0.96); }
 
 .diff-icon-circle {
-  width: 42px;
-  height: 42px;
+  width: 80px;
+  height: 80px;
+  min-width: 80px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.25rem;
+  font-size: 2rem;
   flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .diff-option-text {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 .diff-option-label {
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-size: 1.25rem;
+  font-weight: 700;
   color: var(--color-text);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
 }
 .diff-option-desc {
-  font-size: 0.75rem;
-  color: var(--color-muted);
+  font-size: 0.875rem;
+  color: #6b7280;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.diff-stars {
+  font-size: 0.9rem;
+  letter-spacing: 2px;
+  margin-top: 2px;
 }
 
-.diff-stars {
-  font-size: 1rem;
-  letter-spacing: 2px;
-  flex-shrink: 0;
+@media (max-width: 540px) {
+  .diff-modal-card {
+    padding: 36px 20px 28px;
+    border-radius: 20px;
+  }
+  .diff-modal-title { font-size: 1.4rem; }
+  .diff-modal-sub   { font-size: 0.9rem; }
+  .diff-icon-circle { width: 56px; height: 56px; min-width: 56px; font-size: 1.5rem; }
+  .diff-option-label { font-size: 1rem; }
+  .diff-option { gap: 14px; padding: 14px; }
 }
