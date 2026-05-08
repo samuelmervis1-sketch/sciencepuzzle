@@ -167,6 +167,7 @@
   <canvas id="confetti-canvas"></canvas>
 
   <script src="data/biology.js"></script>
+  <script src="difficulty.js"></script>
   <script>
   // ── SVG Diagrams ──────────────────────────────────────────────────────────
 
@@ -313,17 +314,6 @@
 
   // ── Date utilities ────────────────────────────────────────────────────────
 
-  function getDateKey() {
-    const d = new Date();
-    return `scipulse_biology_${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  }
-
-  function getDailyIndex() {
-    const epoch = new Date(2024, 0, 1);
-    const days  = Math.floor((new Date() - epoch) / 86400000);
-    return ((days % BIOLOGY_PUZZLES.length) + BIOLOGY_PUZZLES.length) % BIOLOGY_PUZZLES.length;
-  }
-
   function getTimeUntilMidnight() {
     const now  = new Date();
     const mid  = new Date(now); mid.setHours(24, 0, 0, 0);
@@ -334,10 +324,8 @@
 
   // ── Bootstrap ─────────────────────────────────────────────────────────────
 
-  const DATE_KEY = getDateKey();
-  const PUZZLE   = BIOLOGY_PUZZLES[getDailyIndex()];
-
-  let attempts   = 0;  // shared counter
+  let DATE_KEY, PUZZLE;
+  let attempts   = 0;
   let hintsShown = 0;
   let gameOver   = false;
 
@@ -345,29 +333,26 @@
   const MAX_HINTS    = 3;
 
   document.addEventListener('DOMContentLoaded', () => {
+    const difficulty = localStorage.getItem(getDifficultyKey());
+    if (!difficulty) { window.location.href = 'index.html'; return; }
+
+    DATE_KEY = getPuzzleDateKey('biology', difficulty);
+    PUZZLE   = getDailyPuzzle(BIOLOGY_PUZZLES, difficulty);
+
     document.getElementById('question-text').textContent = PUZZLE.question;
-    const badge = document.getElementById('difficulty-badge');
-    badge.textContent = PUZZLE.difficulty.charAt(0).toUpperCase() + PUZZLE.difficulty.slice(1);
-    badge.classList.add('diff-' + PUZZLE.difficulty);
+    renderDifficultyBadge(document.getElementById('difficulty-badge'), difficulty);
 
     if (PUZZLE.type === 'diagram') {
-      // Hide text-only elements
-      document.getElementById('attempt-track').hidden = true;
-      document.getElementById('input-row').hidden     = true;
-      // Show diagram section
-      document.getElementById('diagram-section').hidden = false;
-      // Inject SVG
+      document.getElementById('attempt-track').hidden    = true;
+      document.getElementById('input-row').hidden        = true;
+      document.getElementById('diagram-section').hidden  = false;
       document.getElementById('diagram-container').innerHTML = DIAGRAMS[PUZZLE.diagramId];
-      // Render label pins
       renderLabelPins();
-      // Attach Check button
       document.getElementById('check-btn').addEventListener('click', checkLabels);
     }
 
-    // Shared hint button
     document.getElementById('hint-btn').addEventListener('click', handleHint);
 
-    // Saved state check
     const saved = localStorage.getItem(DATE_KEY);
     if (saved) {
       PUZZLE.type === 'diagram'
@@ -376,7 +361,6 @@
     } else if (PUZZLE.type === 'text') {
       initTextGame();
     }
-    // diagram game starts live (pins already rendered)
   });
 
   // ── Text puzzle ───────────────────────────────────────────────────────────

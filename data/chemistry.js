@@ -10,7 +10,7 @@ const CHEMISTRY_PUZZLES = [
       "Its atomic number is 6 and its symbol on the periodic table is C"
     ],
     explanation: "Diamond and graphite are allotropes of carbon — the same atoms arranged in different crystal structures. In diamond, each carbon bonds to four neighbours in a rigid 3D lattice; in graphite, atoms form slippery flat sheets that slide easily, leaving marks as you write.",
-    difficulty: "easy"
+    difficulty: "beginner"
   },
   {
     question: "Lemon juice, vinegar, and coffee all have one thing in common beyond their taste. What does their sour flavour tell you about their chemical nature?",
@@ -23,7 +23,7 @@ const CHEMISTRY_PUZZLES = [
       "In solution, they all release hydrogen ions (H⁺)"
     ],
     explanation: "Sour taste is caused by acids — substances that donate hydrogen ions (H⁺) in solution. Lemon juice contains citric acid, vinegar contains acetic acid, and coffee contains several organic acids. Your sour taste receptors likely evolved as a warning system to detect potentially spoiled or toxic substances.",
-    difficulty: "easy"
+    difficulty: "beginner"
   },
   {
     question: "When you drop an antacid tablet into a glass of water it fizzes energetically. What gas is being produced to create those bubbles?",

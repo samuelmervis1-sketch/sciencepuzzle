@@ -23,7 +23,7 @@ const BIOLOGY_PUZZLES = [
       "It has three main layers: the epidermis, dermis, and hypodermis"
     ],
     explanation: "The skin is the body's largest organ, averaging 1.7 square metres in area and 3–4 kg in weight. It acts as a barrier against pathogens, regulates body temperature through sweat and blood flow, synthesises vitamin D from sunlight, and contains millions of sensory receptors for touch, pain, and temperature.",
-    difficulty: "easy"
+    difficulty: "beginner"
   },
   {
     question: "Humans and chimpanzees look and behave very differently. Yet genetically, they are remarkably close relatives. Approximately what percentage of their DNA do humans and chimpanzees share?",
@@ -36,7 +36,7 @@ const BIOLOGY_PUZZLES = [
       "The differences, though small in percentage, involve thousands of genetic changes affecting brain development and social behaviour"
     ],
     explanation: "Humans and chimpanzees share approximately 98.7% of their protein-coding DNA, making chimps our closest living relatives. The genetic differences, though seemingly small, involve regulatory regions that control when and where genes are expressed — changes that had an outsized impact on brain development, upright walking, and language.",
-    difficulty: "easy"
+    difficulty: "beginner"
   },
   {
     question: "Grass is eaten by a rabbit, which is eaten by a fox. At each step in this food chain, roughly what percentage of energy from one level is transferred to the next?",

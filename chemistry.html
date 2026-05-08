@@ -79,22 +79,8 @@
   <canvas id="confetti-canvas"></canvas>
 
   <script src="data/chemistry.js"></script>
+  <script src="difficulty.js"></script>
   <script>
-    function getDateKey() {
-      const d = new Date();
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `scipulse_chemistry_${y}-${m}-${day}`;
-    }
-
-    function getDailyIndex() {
-      const today = new Date();
-      const epoch = new Date(2024, 0, 1);
-      const days = Math.floor((today - epoch) / 86400000);
-      return ((days % CHEMISTRY_PUZZLES.length) + CHEMISTRY_PUZZLES.length) % CHEMISTRY_PUZZLES.length;
-    }
-
     function getTimeUntilMidnight() {
       const now = new Date();
       const midnight = new Date(now);
@@ -106,9 +92,7 @@
       return [h, m, s].map(n => String(n).padStart(2, '0')).join(':');
     }
 
-    const DATE_KEY = getDateKey();
-    const PUZZLE   = CHEMISTRY_PUZZLES[getDailyIndex()];
-
+    let DATE_KEY, PUZZLE;
     let attempts   = 0;
     let hintsShown = 0;
     let gameOver   = false;
@@ -117,11 +101,14 @@
     const MAX_HINTS    = 3;
 
     document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('question-text').textContent = PUZZLE.question;
+      const difficulty = localStorage.getItem(getDifficultyKey());
+      if (!difficulty) { window.location.href = 'index.html'; return; }
 
-      const badge = document.getElementById('difficulty-badge');
-      badge.textContent = PUZZLE.difficulty.charAt(0).toUpperCase() + PUZZLE.difficulty.slice(1);
-      badge.classList.add('diff-' + PUZZLE.difficulty);
+      DATE_KEY = getPuzzleDateKey('chemistry', difficulty);
+      PUZZLE   = getDailyPuzzle(CHEMISTRY_PUZZLES, difficulty);
+
+      document.getElementById('question-text').textContent = PUZZLE.question;
+      renderDifficultyBadge(document.getElementById('difficulty-badge'), difficulty);
 
       const saved = localStorage.getItem(DATE_KEY);
       if (saved) {

@@ -224,19 +224,9 @@
   <canvas id="confetti-canvas"></canvas>
 
   <script src="data/physics.js"></script>
+  <script src="difficulty.js"></script>
   <script>
   // ── Date utilities ────────────────────────────────────────────────────────
-
-  function getDateKey() {
-    const d = new Date();
-    return `scipulse_physics_${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  }
-
-  function getDailyIndex() {
-    const epoch = new Date(2024, 0, 1);
-    const days  = Math.floor((new Date() - epoch) / 86400000);
-    return ((days % PHYSICS_PUZZLES.length) + PHYSICS_PUZZLES.length) % PHYSICS_PUZZLES.length;
-  }
 
   function getTimeUntilMidnight() {
     const now = new Date(), mid = new Date(now);
@@ -248,8 +238,7 @@
 
   // ── State ─────────────────────────────────────────────────────────────────
 
-  const DATE_KEY     = getDateKey();
-  const PUZZLE       = PHYSICS_PUZZLES[getDailyIndex()];
+  let PUZZLE, DATE_KEY;
   let   attempts     = 0;
   let   hintsShown   = 0;
   let   gameOver     = false;
@@ -274,10 +263,14 @@
   // ── Boot ──────────────────────────────────────────────────────────────────
 
   document.addEventListener('DOMContentLoaded', () => {
+    const difficulty = localStorage.getItem(getDifficultyKey());
+    if (!difficulty) { window.location.href = 'index.html'; return; }
+
+    DATE_KEY = getPuzzleDateKey('physics', difficulty);
+    PUZZLE   = getDailyPuzzle(PHYSICS_PUZZLES, difficulty);
+
     document.getElementById('question-text').textContent = PUZZLE.question;
-    const badge = document.getElementById('difficulty-badge');
-    badge.textContent = PUZZLE.difficulty.charAt(0).toUpperCase() + PUZZLE.difficulty.slice(1);
-    badge.classList.add('diff-' + PUZZLE.difficulty);
+    renderDifficultyBadge(document.getElementById('difficulty-badge'), difficulty);
 
     document.getElementById('hint-btn').addEventListener('click', handleHint);
 
@@ -286,12 +279,11 @@
       document.getElementById('input-row').hidden     = true;
       document.getElementById('sim-section').hidden   = false;
 
-      // Initialise slider and canvas to puzzle's height
       const slider = document.getElementById('sim-slider');
       slider.value = PUZZLE.height;
       document.getElementById('sim-height-val').textContent = PUZZLE.height + ' m';
 
-      drawScene(BALL_REST, 0, PUZZLE.height);   // ball at rest
+      drawScene(BALL_REST, 0, PUZZLE.height);
 
       const saved = localStorage.getItem(DATE_KEY);
       if (saved) {
@@ -300,7 +292,6 @@
         document.getElementById('sim-drop-btn').addEventListener('click', handleDrop);
         document.getElementById('sim-input').focus();
       }
-
     } else {
       const saved = localStorage.getItem(DATE_KEY);
       if (saved) {

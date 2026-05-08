@@ -10,7 +10,7 @@ const PHYSICS_PUZZLES = [
       "Without air resistance, there is only one force pulling both objects down"
     ],
     explanation: "Without atmosphere there is no air resistance, so both objects experience only gravity and fall at the same rate. Apollo 15 astronaut David Scott demonstrated this live on the lunar surface in 1971.",
-    difficulty: "easy"
+    difficulty: "beginner"
   },
   {
     question: "What do physicists call the invisible upward force a table exerts on a book resting on it — the one that stops the book from sinking through?",
@@ -36,7 +36,7 @@ const PHYSICS_PUZZLES = [
       "Deep space is an almost perfect vacuum — there are virtually no molecules between them"
     ],
     explanation: "Sound is a mechanical wave that requires a medium — gas, liquid, or solid — to propagate by vibrating molecules. Deep space is a near-perfect vacuum, so there is nothing to carry the vibration. The Alien tagline had it right: in space, no one can hear you scream.",
-    difficulty: "easy"
+    difficulty: "beginner"
   },
   {
     question: "A straw in a glass of water looks bent or broken when viewed from the side, even though it is perfectly straight. What physical phenomenon causes this illusion?",

@@ -22,21 +22,21 @@
       <div class="card">
         <div class="card-icon">⚡</div>
         <h2 class="card-subject">Physics</h2>
-        <a href="physics.html" class="play-btn">Play Today's Puzzle</a>
+        <a href="physics.html" class="play-btn" onclick="return selectDifficultyAndGo('physics.html')">Play Today's Puzzle</a>
         <p class="countdown">Next puzzle in: <span class="timer" id="timer-physics">--:--:--</span></p>
       </div>
 
       <div class="card">
         <div class="card-icon">🧪</div>
         <h2 class="card-subject">Chemistry</h2>
-        <a href="chemistry.html" class="play-btn">Play Today's Puzzle</a>
+        <a href="chemistry.html" class="play-btn" onclick="return selectDifficultyAndGo('chemistry.html')">Play Today's Puzzle</a>
         <p class="countdown">Next puzzle in: <span class="timer" id="timer-chemistry">--:--:--</span></p>
       </div>
 
       <div class="card">
         <div class="card-icon">🧬</div>
         <h2 class="card-subject">Biology</h2>
-        <a href="biology.html" class="play-btn">Play Today's Puzzle</a>
+        <a href="biology.html" class="play-btn" onclick="return selectDifficultyAndGo('biology.html')">Play Today's Puzzle</a>
         <p class="countdown">Next puzzle in: <span class="timer" id="timer-biology">--:--:--</span></p>
       </div>
 
@@ -47,6 +47,7 @@
     <p>Made for science lovers</p>
   </footer>
 
+  <script src="difficulty.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
